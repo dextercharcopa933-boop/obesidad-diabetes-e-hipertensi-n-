@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Calculadora IMC, Hipertensión y Diabetes</title>
+<style>
+  :root{--bg:#f6f9fb;--card:#fff;--primary:#0d6efd;--success:#198754;--warning:#ff9800;--danger:#d32f2f;}
+  body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;background:var(--bg);display:flex;align-items:center;justify-content:center;height:100vh;padding:20px}
+  .card{width:100%;max-width:520px;background:var(--card);padding:22px;border-radius:12px;box-shadow:0 8px 30px rgba(13,110,253,0.06)}
+  h1{font-size:20px;margin:0 0 8px;color:#111;font-weight:600;text-align:center}
+  p.lead{margin:0 0 18px;text-align:center;color:#555}
+  label{display:block;font-weight:600;margin-top:12px;color:#333;font-size:14px}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #dfe7ef;margin-top:6px;font-size:14px}
+  .row{display:flex;gap:12px}
+  .row > *{flex:1}
+  button{width:100%;margin-top:16px;padding:12px;border-radius:10px;border:0;background:var(--primary);color:white;font-weight:700;cursor:pointer}
+  .result{margin-top:16px;padding:14px;border-radius:10px;background:#f1f7ff;color:#042a5b;line-height:1.45}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700;color:white}
+  .badge.normal{background:var(--success)}
+  .badge.atencion{background:var(--warning)}
+  .badge.peligro{background:var(--danger)}
+  small.hint{display:block;margin-top:8px;color:#666;font-size:13px}
+  footer{margin-top:14px;text-align:center;font-size:12px;color:#666}
+</style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>Calculadora: IMC • Riesgo hipertensión • Riesgo diabetes</h1>
+    <p class="lead">Ingresa peso, altura, edad y responde preguntas para estimar riesgos</p>
+
+    <label for="peso">Peso (kg)</label>
+    <input id="peso" type="number" step="0.1" placeholder="Ej. 75.0">
+
+    <label for="altura">Altura (m)</label>
+    <input id="altura" type="number" step="0.01" placeholder="Ej. 1.70">
+
+    <div class="row">
+      <div>
+        <label for="edad">Edad</label>
+        <input id="edad" type="number" min="1" placeholder="Ej. 45">
+      </div>
+      <div>
+        <label for="sexo">Sexo</label>
+        <select id="sexo">
+          <option value="otro">Otro/Prefiero no decir</option>
+          <option value="m">Mujer</option>
+          <option value="h">Hombre</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="fuma">¿Fuma actualmente?</label>
+    <select id="fuma"><option value="no">No</option><option value="si">Sí</option></select>
+
+    <label for="actividad">Nivel de actividad física</label>
+    <select id="actividad">
+      <option value="alta">Alta (actividad regular)</option>
+      <option value="media">Moderada (ejercicio 1-3x/sem)</option>
+      <option value="baja">Baja / Sedentario</option>
+    </select>
+
+    <label for="antecedente_diabetes">Antecedentes familiares de diabetes</label>
+    <select id="antecedente_diabetes"><option value="no">No</option><option value="si">Sí</option></select>
+
+    <button onclick="calcular()">Calcular riesgos</button>
+
+    <div id="resultado" class="result" aria-live="polite" style="display:none"></div>
+
+    <small class="hint">Este calculador ofrece estimaciones aproximadas. Para diagnóstico médico real consulte a un profesional.</small>
+    <footer>Hecho con ❤️ — Guarda como <strong>index.html</strong> y sube a Netlify Drop.</footer>
+  </div>
+
+<script>
+function calcular(){
+  const peso = parseFloat(document.getElementById('peso').value);
+  const altura = parseFloat(document.getElementById('altura').value);
+  const edad = parseInt(document.getElementById('edad').value);
+  const fuma = document.getElementById('fuma').value === 'si';
+  const actividad = document.getElementById('actividad').value;
+  const antecedente = document.getElementById('antecedente_diabetes').value === 'si';
+
+  const out = document.getElementById('resultado');
+  out.style.display = 'block';
+  out.style.color = '#042a5b';
+
+  if(!peso || !altura || altura <= 0 || !edad){
+    out.innerHTML = '<strong style="color:#c62828">Por favor completa peso, altura y edad con valores válidos.</strong>';
+    return;
+  }
+
+  const imc = peso / (altura * altura);
+  let estadoImc = '';
+  if(imc < 18.5) estadoImc = 'Bajo peso';
+  else if(imc < 25) estadoImc = 'Peso normal';
+  else if(imc < 30) estadoImc = 'Sobrepeso';
+  else estadoImc = 'Obesidad';
+
+  // Riesgo de hipertensión (estimación simple)
+  let riesgoHip = 0; // 0 bajo, 1 moderado, 2 alto
+  if(imc >= 30) riesgoHip += 1;
+  if(edad >= 45) riesgoHip += 1;
+  if(fuma) riesgoHip += 1;
+  if(actividad === 'baja') riesgoHip += 1;
+  // ajustar límites
+  let textoHip = '', badgeHip='';
+  if(riesgoHip <= 1){ textoHip='Bajo riesgo'; badgeHip='normal'; }
+  else if(riesgoHip === 2){ textoHip='Riesgo moderado'; badgeHip='atencion'; }
+  else { textoHip='Alto riesgo'; badgeHip='peligro'; }
+
+  // Riesgo de diabetes (estimación basada en edad, IMC, antecedente familiar y actividad)
+  let riesgoDia = 0;
+  if(imc >= 25) riesgoDia += 1;          // sobrepeso/obesidad
+  if(imc >= 30) riesgoDia += 1;          // obesidad suma más
+  if(edad >= 45) riesgoDia += 1;
+  if(actividad === 'baja') riesgoDia += 1;
+  if(antecedente) riesgoDia += 2;        // antecedentes familiares pesan bastante
+  // ajustar límites
+  let textoDia='', badgeDia='';
+  if(riesgoDia <= 1){ textoDia='Bajo riesgo'; badgeDia='normal'; }
+  else if(riesgoDia <= 3){ textoDia='Riesgo moderado'; badgeDia='atencion'; }
+  else { textoDia='Alto riesgo'; badgeDia='peligro'; }
+
+  out.innerHTML = `
+    <div><strong>IMC:</strong> ${imc.toFixed(2)} — <em>${estadoImc}</em></div>
+    <div style="margin-top:10px"><strong>Hipertensión:</strong> <span class="badge ${badgeHip}">${textoHip}</span></div>
+    <div style="margin-top:10px"><strong>Diabetes tipo 2:</strong> <span class="badge ${badgeDia}">${textoDia}</span></div>
+
+    <hr style="margin:12px 0;border:none;border-top:1px solid #e6eefc" />
+    <div><strong>Detalle (puntos):</strong></div>
+    <div>• Hipertensión (0-4): ${riesgoHip}</div>
+    <div>• Diabetes (0-6): ${riesgoDia}</div>
+  `;
+}
+</script>
+</body>
+</html>
